@@ -43,14 +43,14 @@ export async function POST(req: NextRequest) {
 
     // Fallback response if no match found
     const fallbackResponse =
-      "I'm not sure I understand that question. Here are some things I can help you with:\\n\\n" +
-      "• 🧾 **Invoicing** — Creating, managing, and understanding invoices\\n" +
-      "• 💰 **GST** — Tax calculations, rates, and compliance\\n" +
-      "• 👥 **Customers** — Adding and managing customers\\n" +
-      "• 📦 **Products** — Product catalog and inventory\\n" +
-      "• 📄 **Documents** — Quotations, POs, credit notes\\n" +
-      "• 📊 **Reports** — Analytics and summaries\\n\\n" +
-      "Try asking something specific, like _\\"How to create an invoice?\\"_";
+      "I'm not sure I understand that question. Here are some things I can help you with:\n\n" +
+      "• 🧾 **Invoicing** — Creating, managing, and understanding invoices\n" +
+      "• 💰 **GST** — Tax calculations, rates, and compliance\n" +
+      "• 👥 **Customers** — Adding and managing customers\n" +
+      "• 📦 **Products** — Product catalog and inventory\n" +
+      "• 📄 **Documents** — Quotations, POs, credit notes\n" +
+      "• 📊 **Reports** — Analytics and summaries\n\n" +
+      "Try asking something specific, like _\"How to create an invoice?\"_";
 
     return NextResponse.json({
       response: fallbackResponse,
