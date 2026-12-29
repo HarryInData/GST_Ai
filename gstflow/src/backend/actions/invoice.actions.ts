@@ -3,7 +3,7 @@
 import { prisma } from "@/backend/db/prisma";
 import { getOrganizationId } from "@/backend/db/helpers";
 import { invoiceSchema, type InvoiceInput } from "@/backend/validations/invoice";
-import { calculateLineItemTax, calculateInvoiceTotals, isInterStateSupply } from "@/backend/services/gst";
+import { calculateLineItemTax, calculateInvoiceTotals, isInterStateSupply, INDIAN_STATES } from "@/backend/services/gst";
 import { generateInvoiceNumber } from "@/backend/db/helpers";
 import { revalidatePath } from "next/cache";
 
@@ -28,12 +28,27 @@ export async function createInvoice(values: InvoiceInput) {
     // Get customer state code for inter-state detection
     const customer = await prisma.customer.findFirst({
       where: { id: validated.data.customerId, organizationId: orgId },
-      select: { state: true },
+      select: { state: true, gstin: true },
     });
     if (!customer) return { error: "Customer not found" };
 
-    // Determine supply type from place of supply or customer state
-    const customerStateCode = validated.data.placeOfSupply || "";
+    // Prefer the explicitly selected place of supply, then derive it from the
+    // customer's GSTIN or saved state. Never silently treat an unknown state
+    // as an intra-state supply.
+    const customerStateCode =
+      validated.data.placeOfSupply ||
+      customer.gstin?.slice(0, 2) ||
+      INDIAN_STATES.find(
+        (state) => state.name.toLowerCase() === customer.state?.trim().toLowerCase()
+      )?.code ||
+      "";
+
+    if (!org.stateCode || !customerStateCode) {
+      return {
+        error: "Set your organization state and the customer's place of supply before creating an invoice.",
+      };
+    }
+
     const isInterState = isInterStateSupply(org.stateCode, customerStateCode);
 
     // Calculate tax for each line item
@@ -54,7 +69,7 @@ export async function createInvoice(values: InvoiceInput) {
           customerId: validated.data.customerId,
           invoiceDate: new Date(validated.data.invoiceDate),
           dueDate: validated.data.dueDate ? new Date(validated.data.dueDate) : null,
-          placeOfSupply: validated.data.placeOfSupply || null,
+          placeOfSupply: customerStateCode,
           reverseCharge: validated.data.reverseCharge,
           notes: validated.data.notes || null,
           status: validated.data.status,
