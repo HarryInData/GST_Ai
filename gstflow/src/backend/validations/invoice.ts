@@ -9,18 +9,33 @@ export const invoiceItemSchema = z.object({
   gstRate: z.number().min(0).max(28),
 });
 
-export const invoiceSchema = z.object({
-  customerId: z.string().min(1, "Customer is required"),
-  invoiceDate: z.string().min(1, "Invoice date is required"),
-  dueDate: z.string().optional().or(z.literal("")),
-  placeOfSupply: z.string().optional().or(z.literal("")),
-  reverseCharge: z.boolean().default(false),
-  notes: z.string().optional().or(z.literal("")),
-  status: z
-    .enum(["DRAFT", "SENT", "PAID", "PARTIAL", "OVERDUE", "CANCELLED"])
-    .default("DRAFT"),
-  items: z.array(invoiceItemSchema).min(1, "At least one line item is required"),
-});
+export const invoiceSchema = z
+  .object({
+    customerId: z.string().min(1, "Customer is required"),
+    invoiceDate: z.iso.date("Invoice date must be a valid YYYY-MM-DD date"),
+    dueDate: z
+      .union([
+        z.iso.date("Due date must be a valid YYYY-MM-DD date"),
+        z.literal(""),
+      ])
+      .optional(),
+    placeOfSupply: z.string().optional().or(z.literal("")),
+    reverseCharge: z.boolean().default(false),
+    notes: z.string().optional().or(z.literal("")),
+    status: z
+      .enum(["DRAFT", "SENT", "PAID", "PARTIAL", "OVERDUE", "CANCELLED"])
+      .default("DRAFT"),
+    items: z.array(invoiceItemSchema).min(1, "At least one line item is required"),
+  })
+  .superRefine((invoice, ctx) => {
+    if (invoice.dueDate && invoice.dueDate < invoice.invoiceDate) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["dueDate"],
+        message: "Due date cannot be earlier than the invoice date",
+      });
+    }
+  });
 
 export type InvoiceItemInput = z.infer<typeof invoiceItemSchema>;
 export type InvoiceInput = z.infer<typeof invoiceSchema>;
