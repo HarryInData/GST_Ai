@@ -40,7 +40,7 @@
 ###  Modern UI/UX
 - Beautiful, responsive interface built with **shadcn/ui** + **Radix UI**
 - Dark mode support via **next-themes**
-- Tast notifications with **Sonner**
+- Toast notifications with **Sonner**
 - AI-powered components for intelligent workflows
 
 ---
